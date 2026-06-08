@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>QuizGPT</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <h1>🤖 QuizGPT</h1>
+
+        <div class="stats">
+
+            <div class="stat-box">
+                ⭐ <span id="puntos">{{ puntos }}</span>
+            </div>
+
+            <div class="stat-box">
+                ❤️ <span id="vidas">{{ vidas }}</span>
+            </div>
+
+            <div class="stat-box">
+                ⏳ <span id="timer">05:00</span>
+            </div>
+
+        </div>
+
+        <div class="life-bar" id="life-bar">
+            ❤️❤️❤️❤️❤️
+        </div>
+
+        <div class="time-container">
+            <div class="time-bar" id="time-bar"></div>
+        </div>
+
+        <div class="streak">
+            🔥
+            <div id="racha-num">0</div>
+        </div>
+
+        <div class="chat-box">
+
+            <div class="bot-msg">
+
+                <h2>🧩 Acertijo</h2>
+
+                <span id="pregunta">
+                    {{ pregunta }}
+                </span>
+
+            </div>
+
+        </div>
+
+        <br>
+
+        <input
+            type="text"
+            id="respuesta"
+            placeholder="Escribe tu respuesta..."
+        >
+
+        <button onclick="enviar()">
+            Enviar
+        </button>
+
+        <p id="mensaje"></p>
+        <p id="dato"></p>
+
+    </div>
+
+</div>
+
+<script>
+
+let tiempo = 300;
+
+let intervalo = setInterval(() => {
+
+    let min = Math.floor(tiempo / 60);
+    let sec = tiempo % 60;
+
+    document.getElementById("timer").innerText =
+        `${min}:${sec.toString().padStart(2,'0')}`;
+
+    let porcentaje = (tiempo / 300) * 100;
+
+    document.getElementById("time-bar").style.width =
+        porcentaje + "%";
+
+    tiempo--;
+
+    if(tiempo < 0){
+
+        clearInterval(intervalo);
+
+        document.body.innerHTML = `
+            <div class="final-card">
+
+                <h1>⏰ Tiempo terminado</h1>
+
+                <h2>
+                    ⭐ Puntaje:
+                    ${document.getElementById("puntos").innerText}
+                </h2>
+
+                <button onclick="reiniciarJuego()">
+                    🔄 Jugar otra vez
+                </button>
+
+            </div>
+        `;
+    }
+
+},1000);
+
+document
+.getElementById("respuesta")
+.addEventListener("keypress", e => {
+
+    if(e.key === "Enter"){
+        enviar();
+    }
+
+});
+
+function actualizarVidas(vidas){
+
+    let corazones = "";
+
+    for(let i=0;i<vidas;i++){
+        corazones += "❤️";
+    }
+
+    for(let i=0;i<(5-vidas);i++){
+        corazones += "🖤";
+    }
+
+    document.getElementById("life-bar").innerHTML =
+        corazones;
+}
+
+function enviar(){
+
+    let respuesta =
+        document.getElementById("respuesta").value;
+
+    fetch("/responder",{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+            respuesta:respuesta
+        })
+    })
+
+    .then(res=>res.json())
+
+    .then(data=>{
+
+        if(data.fin){
+
+            document.body.innerHTML = `
+                <div class="final-card">
+
+                    <h1>🏁 Juego terminado</h1>
+
+                    <h2>
+                        ⭐ Puntaje: ${data.puntos}
+                    </h2>
+
+                    <button onclick="reiniciarJuego()">
+                        🔄 Jugar otra vez
+                    </button>
+
+                </div>
+            `;
+
+            return;
+        }
+
+        document.getElementById("mensaje").innerText =
+            data.mensaje;
+
+        document.getElementById("puntos").innerText =
+            data.puntos;
+
+        document.getElementById("vidas").innerText =
+            data.vidas;
+
+        document.getElementById("pregunta").innerText =
+            data.pregunta;
+
+        document.getElementById("racha-num").innerText =
+            data.racha;
+
+        document.getElementById("dato").innerText =
+            data.dato_curioso;
+
+        actualizarVidas(data.vidas);
+
+        document.getElementById("respuesta").value = "";
+    });
+
+}
+
+function reiniciarJuego(){
+    window.location.href = "/";
+}
+
+</script>
+
+</body>
+</html>
